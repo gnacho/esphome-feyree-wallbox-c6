@@ -1,0 +1,48 @@
+# What has to hold before anything is merged.
+#
+# This repository is flashed into a wallbox that has to be opened and
+# unsoldered to recover, so the point of this check is to find a broken
+# configuration here rather than with the charger in pieces.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  config:
+    name: Validate configurations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          cache: pip
+
+      # Unpinned on purpose: the failure worth catching is an upstream release
+      # changing a key this config still uses, and a pin would hide exactly
+      # that until the day of a flash.
+      - run: pip install esphome
+
+      - run: esphome version
+
+      # secrets.yaml is gitignored, and validation only needs the keys to
+      # resolve, not to be true. The committed example is the source so a new
+      # secret cannot be used without being documented there first.
+      - run: cp secrets.yaml.example secrets.yaml
+
+      # Only the three ESPHome configurations. ha-carga-solar-ejemplo.yaml is a
+      # Home Assistant automation, not an ESPHome configuration, and passing it
+      # to esphome would fail for a reason unrelated to this repository.
+      - run: esphome config feyree-c6.yaml feyree-c6-discovery.yaml feyree-cb3s.yaml
