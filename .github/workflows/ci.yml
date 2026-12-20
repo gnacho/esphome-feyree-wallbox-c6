@@ -25,10 +25,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # No cache: pip here. It needs a requirements.txt or a pyproject.toml to
+      # key on, and this repository has neither; inventing one to satisfy the
+      # cache would duplicate the README for about thirty seconds a run.
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-          cache: pip
 
       # Unpinned on purpose: the failure worth catching is an upstream release
       # changing a key this config still uses, and a pin would hide exactly
