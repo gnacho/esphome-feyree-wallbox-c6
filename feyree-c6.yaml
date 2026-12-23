@@ -32,11 +32,8 @@ uart:
 
 tuya:
 
-switch:
-  - platform: tuya
-    name: "Feyree - Carga activa"
-    switch_datapoint: 18
-
+# DP 18 is not exposed: tuya-local/evcc document it as factory reset on the
+# Feyree wallbox family, not as a charge switch. Charge control uses DP 124.
 number:
   - platform: tuya
     name: "Feyree - Corriente carga"
@@ -62,8 +59,7 @@ select:
     options:
       0: "Cargar"
       1: "Parar"
-      2: "Listo"
-      3: "Esperando"
+      2: "Esperando"
 
 sensor:
   - platform: tuya
