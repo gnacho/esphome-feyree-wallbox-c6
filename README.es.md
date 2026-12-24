@@ -107,18 +107,19 @@ Factores de escala confirmados por el teardown de *stonacek* en Elektroda (ver R
 | dpID | Tipo | Descripción | Factor | Notas |
 |---|---|---|---|---|
 | 14 | enum | Modo de trabajo | — | 0=Carga inmediata, 1=Porcentaje, 2=Por energía, 3=Programado |
-| 18 | bool | Enable general de carga | — | Interruptor maestro |
+| 18 | bool | No expuesto | — | Factory reset en la familia Feyree (tuya-local/evcc); no escribir |
 | 102 | value | Voltaje L1 | ×0.1 | V |
 | 105 | value | Corriente L1 | **×0.1** | A (raw en décimas; **no** ×0.01) |
 | 109 | value | Potencia | ×0.1 | kW |
 | 110 | value | Temperatura | ×0.1 | °C |
 | 112 | value | Energía de sesión | ×0.1 | kWh, se resetea por sesión (sin `state_class`) |
 | 115 | value | Corriente objetivo de carga | — | A (6–32, number) |
-| 124 | enum | Comando/estado de carga | — | 0=Cargar, 1=Parar, 2=Listo, 3=Esperando |
+| 124 | enum | Comando/estado de carga | — | 0=Cargar (OpenCharging), 1=Parar (CloseCharging), 2=Esperando (WaitOperation) |
 
 ### Iniciar una carga real
 
-El switch dpID 18 **no basta** por sí solo. Secuencia confirmada:
+El control de carga usa el dpID 124. El dpID 18 no se expone porque está reportado como
+factory reset en esta familia de cargadores. Secuencia confirmada:
 
 1. `dpID 14 = 0` (charge now) — anula timers/programaciones.
 2. `dpID 124 = 1` (Stop) — limpia la sesión anterior.
@@ -141,7 +142,10 @@ caliente.
 
 ## Firmware
 
-- **YAML principal**: [`feyree-c6.yaml`](feyree-c6.yaml) (XIAO ESP32-C6, recomendado).
+- **YAML principal**: [`feyree-c6.yaml`](feyree-c6.yaml) (XIAO ESP32-C6, recomendado). La misma
+  configuración base vale para la variante estándar y la DLB: UART, sensores y control de
+  carga son idénticos. Los umbrales DLB y la lectura de la pinza viven en el GD32 del
+  cargador y se configuran en su pantalla local; el modelo de datapoints Tuya no los expone.
 - **Alternativa**: [`feyree-cb3s.yaml`](feyree-cb3s.yaml) (módulo Beken CB3S en el footprint del WBR3).
 - **Ejemplo de automatización HA**: [`ha-carga-solar-ejemplo.yaml`](ha-carga-solar-ejemplo.yaml) —
   carga solar dinámica por excedente (parar → fijar corriente → cargar, pasos de 2 A,
@@ -230,7 +234,7 @@ Proyecto actualmente **en pausa** (mudanza); el cargador está montado y esperan
 - Un resbalón midiendo 230 V mató un multímetro y (casi seguro) el LDO de 3V3 de la placa.
   El cargador sobrevivió. **La tensión de red no perdona: si no tienes seguridad sondeando
   una placa enchufada, no lo hagas.**
-- Que el GD32 no reporte espontáneamente los dpIDs de control (115/14/124/18) es **normal**
+- Que el GD32 no reporte espontáneamente los dpIDs de control (115/14/124) es **normal**
   en reposo; pero tras un comando válido *debe* confirmar (`Datapoint 115 update`). Si no
   confirma nunca = cableado corrupto.
 

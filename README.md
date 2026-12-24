@@ -106,18 +106,19 @@ Scale factors confirmed by *stonacek*'s teardown on Elektroda (see References):
 | dpID | Type | Description | Factor | Notes |
 |---|---|---|---|---|
 | 14 | enum | Work mode | — | 0=Charge now, 1=Percentage, 2=Energy, 3=Scheduled |
-| 18 | bool | General charge enable | — | Master switch |
+| 18 | bool | Not exposed | — | Factory reset on the Feyree family (tuya-local/evcc); do not write |
 | 102 | value | Voltage L1 | ×0.1 | V |
 | 105 | value | Current L1 | **×0.1** | A (raw in tenths; **not** ×0.01) |
 | 109 | value | Power | ×0.1 | kW |
 | 110 | value | Temperature | ×0.1 | °C |
 | 112 | value | Session energy | ×0.1 | kWh, resets each session (no `state_class`) |
 | 115 | value | Charge current setpoint | — | A (6–32, number) |
-| 124 | enum | Charge command/state | — | 0=Charge, 1=Stop, 2=Ready, 3=Waiting |
+| 124 | enum | Charge command/state | — | 0=Charge (OpenCharging), 1=Stop (CloseCharging), 2=Waiting (WaitOperation) |
 
 ### Starting a real charge
 
-The dpID 18 switch alone is not enough. Confirmed sequence:
+Charge control uses dpID 124. dpID 18 is not exposed because it is reported as a factory
+reset on this charger family. Confirmed sequence:
 
 1. `dpID 14 = 0` (charge now) — clears timers/schedules.
 2. `dpID 124 = 1` (Stop) — clears the previous session.
@@ -139,7 +140,10 @@ and small changes in **2 A steps** have been reported to work live.
 
 ## Firmware
 
-- **Main YAML**: [`feyree-c6.yaml`](feyree-c6.yaml) (XIAO ESP32-C6, recommended).
+- **Main YAML**: [`feyree-c6.yaml`](feyree-c6.yaml) (XIAO ESP32-C6, recommended). The same
+  base configuration covers the standard and DLB variants: the UART, sensors and charge
+  controls are identical. DLB thresholds and CT readings live in the charger GD32 and are
+  configured on its local display; they are not exposed by the Tuya datapoint model.
 - **Alternative**: [`feyree-cb3s.yaml`](feyree-cb3s.yaml) (Beken CB3S module on the WBR3 footprint).
 - **HA automation example**: [`ha-carga-solar-ejemplo.yaml`](ha-carga-solar-ejemplo.yaml) —
   solar-surplus dynamic charging (stop → set current → start, 2 A steps, hysteresis,
@@ -228,7 +232,7 @@ Project currently **paused** (house move); the charger is fully assembled and wa
 - A 230 V slip while probing killed a multimeter and (most likely) the board's 3V3 LDO. The
   charger itself survived. **Mains voltage is unforgiving: if you're not confident probing a
   live board, don't.**
-- The GD32 not reporting control dpIDs (115/14/124/18) spontaneously is **normal** at idle;
+- The GD32 not reporting control dpIDs (115/14/124) spontaneously is **normal** at idle;
   but after a valid command it *must* confirm (`Datapoint 115 update`). No confirmation ever
   = corrupt wiring.
 
